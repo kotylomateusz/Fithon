@@ -50,7 +50,7 @@ class DataBaseManager:
     def get_today_summary(self): 
         today = str(date.today())
         self.cursor.execute('''
-            select products.name, products.kcal, daily_log.amount, daily_log.meal_type
+            select products.name, products.kcal, products.protein, products.fat, products.carbs, daily_log.amount, daily_log.meal_type
             from daily_log
             join products on daily_log.product_id = products.id
             where daily_log.date = ?
@@ -172,15 +172,17 @@ if __name__ == "__main__":
 
 
         elif choice == "2":
-            name = input("Podaj nazwę produktu: ")
-            kcal = int(input("Podaj kalorie: "))
-            protein = float(input("Podaj białko: "))
-            fat = float(input("Podaj tłuszcz: "))
-            carbs = float(input("Podaj węglowodany: "))
+            try: 
+                name = input("Podaj nazwę produktu: ")
+                kcal = int(input("Podaj kalorie: "))
+                protein = float(input("Podaj białko: "))
+                fat = float(input("Podaj tłuszcz: "))
+                carbs = float(input("Podaj węglowodany: "))
 
-            db.add_product(name, kcal, protein, fat, carbs)
-            print("Produkt dodany!")
-
+                db.add_product(name, kcal, protein, fat, carbs)
+                print("Produkt dodany!")
+            except ValueError:
+                print("!!! Błąd: Podana wartość musi być liczbą.")
         
         elif choice == "4":
             print("\n--- Kalkulator zapotrzebowania (BMR) ---")
@@ -234,6 +236,8 @@ if __name__ == "__main__":
 
                 try:
                     wybor_uzytkownika = int(input("Podaj numer z listy: "))
+                    if wybor_uzytkownika < 1:
+                        raise ValueError
                     wybrany_produkt = products[wybor_uzytkownika - 1]
                     product_id = wybrany_produkt[0]
 
@@ -263,17 +267,25 @@ if __name__ == "__main__":
             }
 
             suma_dnia = 0
+            suma_bialka = 0
+            suma_tluszczow = 0
+            suma_weglowodanow = 0
 
             for r in summary:
                 name = r[0]
                 kcal_100g = r[1]
-                amount = r[2]
-                meal_type = r[3]
+                protein = r[2]
+                fat = r[3]
+                carbs = r[4]
+                amount = r[5]
+                meal_type = r[6]
 
-                kcal_tegodnia = kcal_100g * amount
-                suma_dnia += kcal_tegodnia
-
-                opis = f" - {name} (x{amount}): {kcal_tegodnia:.1f} kcal"
+                suma_dnia += kcal_100g * amount
+                suma_bialka += protein * amount
+                suma_tluszczow += fat * amount
+                suma_weglowodanow += carbs * amount
+                
+                opis = f" - {name} ({amount}x): {kcal_100g*amount:.1f} kcal (B: {protein*amount:.1f}g, T: {fat*amount:.1f}g, W: {carbs*amount:.1f}g)"
 
                 if meal_type in posilki:
                     posilki[meal_type].append(opis)
@@ -286,4 +298,5 @@ if __name__ == "__main__":
                     for p in lista_produktow:
                         print(p)
 
-            print(f"\n=== Łącznie dziś: {suma_dnia:.1f} kcal ===")
+            print(f"\n=== Łącznie dziś: {suma_dnia:.1f} kcal | B: {suma_bialka:.1f} g | T: {suma_tluszczow:.1f} g | W: {suma_weglowodanow:.1f} g ===")
+
